@@ -1,8 +1,14 @@
 package com.ordermanagement.payment.service.exceptions;
 
-public class InvalidPaymentStateException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+
+public class InvalidPaymentStateException extends AppException {
 
     public InvalidPaymentStateException(String message) {
-        super(message);
+        super(
+                message,
+                HttpStatus.BAD_REQUEST,
+                "Bad Request"
+        );
     }
 }

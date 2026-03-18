@@ -1,8 +1,14 @@
 package com.ordermanagement.payment.service.exceptions;
 
-public class PaymentNotFoundException extends RuntimeException {
+import org.springframework.http.HttpStatus;
 
-    public PaymentNotFoundException(String message) {
-        super(message);
+public class PaymentNotFoundException extends AppException {
+
+    public PaymentNotFoundException(Long id) {
+        super(
+                "Payment not found with id: " + id,
+                HttpStatus.NOT_FOUND,
+                "Not Found"
+        );
     }
 }

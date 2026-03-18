@@ -1,8 +1,14 @@
 package com.ordermanagement.payment.service.exceptions;
 
-public class PaymentAlreadyExistsException extends RuntimeException {
+import org.springframework.http.HttpStatus;
 
-    public PaymentAlreadyExistsException(String message) {
-        super(message);
+public class PaymentAlreadyExistsException extends AppException {
+
+    public PaymentAlreadyExistsException(Long orderId) {
+        super(
+                "Payment already exists for order id: " + orderId,
+                HttpStatus.CONFLICT,
+                "Conflict"
+        );
     }
 }

@@ -1,12 +1,10 @@
 package com.ordermanagement.payment.service.repository;
 
+import com.ordermanagement.payment.service.config.SqlQueryProvider;
 import com.ordermanagement.payment.service.entity.Payment;
 import com.ordermanagement.payment.service.entity.PaymentStatus;
-import jakarta.validation.constraints.NotNull;
 import lombok.RequiredArgsConstructor;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
-import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
 
 import java.sql.ResultSet;
@@ -17,21 +15,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PaymentRepository {
     private final JdbcTemplate jdbcTemplate;
+    private final SqlQueryProvider sqlQueryProvider;
 
-    @Value("${payment.findById}")
-    private String findByIdSql;
-
-    @Value("${payment.findByIdempotencyKey}")
-    private String findByIdempotencyKeySql;
-
-    @Value("${payment.findByOrderId}")
-    private String findByOrderIdSql;
-
-    @Value("${payment.insert}")
-    private String insertSql;
-
-    @Value("${payment.updateStatus}")
-    private String updateStatusSql;
     private Payment mapPaymentRow(ResultSet rs, int rowNum) throws SQLException {
 
         Payment payment = new Payment();
@@ -61,15 +46,18 @@ public class PaymentRepository {
         return payment;
     }
     public Payment findById(Long id) {
+        String findByIdSql = sqlQueryProvider.getQuery("payment.findById");
         List<Payment> list =
                 jdbcTemplate.query(findByIdSql, this::mapPaymentRow, id);
 
         if (list.isEmpty()) {
             return null;
         }
-        return list.get(0);
+        return list.get(0);//returns firts elemet bez id is unique
     }
     public Payment findByIdempotencyKey(String key) {
+        String findByIdempotencyKeySql =
+                sqlQueryProvider.getQuery("payment.findByIdempotencyKey");
 
         List<Payment> list =
                 jdbcTemplate.query(findByIdempotencyKeySql, this::mapPaymentRow, key);
@@ -81,6 +69,7 @@ public class PaymentRepository {
         return list.get(0);
     }
     public Long save(Payment payment) {
+        String insertSql = sqlQueryProvider.getQuery("payment.insert");
         return jdbcTemplate.queryForObject(
                 insertSql,
                 Long.class,
@@ -95,11 +84,14 @@ public class PaymentRepository {
         );
     }
     public void updateStatus(Long id, PaymentStatus status) {
+        String updateStatusSql =
+                sqlQueryProvider.getQuery("payment.updateStatus");
         jdbcTemplate.update(updateStatusSql, status.name(), id);
     }
 
     public Payment findByOrderId(Long orderId) {
-
+        String findByOrderIdSql =
+                sqlQueryProvider.getQuery("payment.findByOrderId");
         List<Payment> list =
                 jdbcTemplate.query(findByOrderIdSql, this::mapPaymentRow, orderId);
 

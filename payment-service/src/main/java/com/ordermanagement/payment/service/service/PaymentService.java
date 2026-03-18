@@ -26,7 +26,7 @@ public class PaymentService {
                 repository.findByOrderId(request.getOrderId());
 
         if (orderPayment != null) {
-            throw new PaymentAlreadyExistsException("Order already has payment");
+            throw new PaymentAlreadyExistsException(request.getOrderId());
         }
         Payment payment = new Payment();
         payment.setOrderId(request.getOrderId());
@@ -46,7 +46,7 @@ public class PaymentService {
         Payment payment = repository.findById(id);
 
         if (payment == null) {
-            throw new PaymentNotFoundException("Payment not found");
+            throw new PaymentNotFoundException(id);
         }
 
         if (payment.getStatus() != PaymentStatus.CAPTURED) {
@@ -65,12 +65,11 @@ public class PaymentService {
         Payment payment = repository.findById(id);
 
         if (payment == null) {
-            throw new PaymentNotFoundException("Payment not found");
+            throw new PaymentNotFoundException(id);
         }
 
         return mapToResponse(payment);
     }
-
     private PaymentResponse mapToResponse(Payment payment) {
 
         return PaymentResponse.builder()

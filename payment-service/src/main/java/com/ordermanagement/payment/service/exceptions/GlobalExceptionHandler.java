@@ -1,78 +1,41 @@
 package com.ordermanagement.payment.service.exceptions;
-import com.ordermanagement.payment.service.entity.ErrorResponse;
-import jakarta.servlet.http.HttpServletRequest;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-import java.time.Instant;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(PaymentNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleNotFound(
-            PaymentNotFoundException ex,
-            HttpServletRequest request) {
+    private static final String SOURCE_APP = "PAYMENT-SERVICE";
 
-        ErrorResponse error = ErrorResponse.builder()
-                .timestamp(Instant.now())
-                .status(HttpStatus.NOT_FOUND.value())
-                .error("Payment Not Found")
-                .message(ex.getMessage())
-                .path(request.getRequestURI())
-                .build();
+    @ExceptionHandler(AppException.class)
+    public ResponseEntity<?> handleAppException(AppException ex) {
 
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(error);
-    }
-
-    @ExceptionHandler(PaymentAlreadyExistsException.class)
-    public ResponseEntity<ErrorResponse> handleAlreadyExists(
-            PaymentAlreadyExistsException ex,
-            HttpServletRequest request) {
-
-        ErrorResponse error = ErrorResponse.builder()
-                .timestamp(Instant.now())
-                .status(HttpStatus.CONFLICT.value())
-                .error("Payment Already Exists")
-                .message(ex.getMessage())
-                .path(request.getRequestURI())
-                .build();
-
-        return ResponseEntity.status(HttpStatus.CONFLICT).body(error);
-    }
-
-    @ExceptionHandler(InvalidPaymentStateException.class)
-    public ResponseEntity<ErrorResponse> handleInvalidState(
-            InvalidPaymentStateException ex,
-            HttpServletRequest request) {
-
-        ErrorResponse error = ErrorResponse.builder()
-                .timestamp(Instant.now())
-                .status(HttpStatus.BAD_REQUEST.value())
-                .error("Invalid Payment State")
-                .message(ex.getMessage())
-                .path(request.getRequestURI())
-                .build();
-
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(error);
+        return ResponseEntity
+                .status(ex.getStatus())
+                .body(Map.of(
+                        "label", ex.getLabel(),
+                        "code", String.valueOf(ex.getStatus().value()),
+                        "message", ex.getMessage(),
+                        "httpStatus", ex.getStatus().toString(),
+                        "sourceApplication", SOURCE_APP
+                ));
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleGeneric(
-            Exception ex,
-            HttpServletRequest request) {
+    public ResponseEntity<?> handleGeneric(Exception ex) {
         ex.printStackTrace();
 
-        ErrorResponse error = ErrorResponse.builder()
-                .timestamp(Instant.now())
-                .status(HttpStatus.INTERNAL_SERVER_ERROR.value())
-                .error("Internal Server Error")
-                .message(ex.getMessage())
-                .path(request.getRequestURI())
-                .build();
-
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(error);
+        return ResponseEntity
+                .status(500)
+                .body(Map.of(
+                        "label", "Internal Server Error",
+                        "code", "500",
+                        "message", "Something went wrong",
+                        "httpStatus", "INTERNAL_SERVER_ERROR",
+                        "sourceApplication", SOURCE_APP
+                ));
     }
 }
