@@ -1,15 +1,13 @@
 package com.ordermanagement.payment.service.service;
 
-import com.ordermanagement.payment.service.entity.Payment;
-import com.ordermanagement.payment.service.entity.PaymentRequest;
-import com.ordermanagement.payment.service.entity.PaymentResponse;
-import com.ordermanagement.payment.service.entity.PaymentStatus;
-import com.ordermanagement.payment.service.exceptions.InvalidPaymentStateException;
-import com.ordermanagement.payment.service.exceptions.PaymentAlreadyExistsException;
-import com.ordermanagement.payment.service.exceptions.PaymentNotFoundException;
+import com.ordermanagement.payment.service.dto.Payment;
+import com.ordermanagement.payment.service.dto.PaymentRequest;
+import com.ordermanagement.payment.service.dto.PaymentResponse;
+import com.ordermanagement.payment.service.dto.PaymentStatus;
+import com.ordermanagement.payment.service.exceptions.PaymentException;
 import com.ordermanagement.payment.service.repository.PaymentRepository;
-import lombok.Builder;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -26,7 +24,11 @@ public class PaymentService {
                 repository.findByOrderId(request.getOrderId());
 
         if (orderPayment != null) {
-            throw new PaymentAlreadyExistsException(request.getOrderId());//avoid duplicate payment fro same order id
+            throw new PaymentException(
+                    "Payment already exists for order " + request.getOrderId(),
+                    HttpStatus.CONFLICT,
+                    "DUPLICATE_PAYMENT"
+            );//avoid duplicate payment fro same order id
         }
         Payment payment = new Payment();
         payment.setOrderId(request.getOrderId());
@@ -47,11 +49,19 @@ public class PaymentService {
         Payment payment = repository.findById(id);
 
         if (payment == null) {
-            throw new PaymentNotFoundException(id);
+            throw new PaymentException(
+                    "Payment not found with id " + id,
+                    HttpStatus.NOT_FOUND,
+                    "PAYMENT_NOT_FOUND"
+            );
         }
 
         if (payment.getStatus() != PaymentStatus.CAPTURED) {
-            throw new InvalidPaymentStateException("Only CAPTURED payment can be refunded");
+            throw new PaymentException(
+                    "Payment not found with id " + id,
+                    HttpStatus.NOT_FOUND,
+                    "PAYMENT_NOT_FOUND"
+            );
         }
 
         repository.updateStatus(id, PaymentStatus.REFUNDED);
@@ -66,7 +76,11 @@ public class PaymentService {
         Payment payment = repository.findById(id);
 
         if (payment == null) {
-            throw new PaymentNotFoundException(id);
+            throw new PaymentException(
+                    "Payment not found with id " + id,
+                    HttpStatus.NOT_FOUND,
+                    "PAYMENT_NOT_FOUND"
+            );
         }
 
         return mapToResponse(payment);

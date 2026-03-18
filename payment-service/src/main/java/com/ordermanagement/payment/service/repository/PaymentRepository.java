@@ -1,9 +1,12 @@
 package com.ordermanagement.payment.service.repository;
 
 import com.ordermanagement.payment.service.config.SqlQueryProvider;
-import com.ordermanagement.payment.service.entity.Payment;
-import com.ordermanagement.payment.service.entity.PaymentStatus;
+import com.ordermanagement.payment.service.dto.Payment;
+import com.ordermanagement.payment.service.dto.PaymentStatus;
+import com.ordermanagement.payment.service.exceptions.PaymentException;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
@@ -70,7 +73,8 @@ public class PaymentRepository {
     }
     public Long save(Payment payment) {
         String insertSql = sqlQueryProvider.getQuery("payment.insert");
-        return jdbcTemplate.queryForObject(
+         try{
+             return jdbcTemplate.queryForObject(
                 insertSql,
                 Long.class,
                 payment.getOrderId(),
@@ -80,8 +84,16 @@ public class PaymentRepository {
                 payment.getStatus().name(),
                 payment.getIdempotencyKey(),
                 java.sql.Timestamp.from(payment.getCreatedAt()),
-                java.sql.Timestamp.from(payment.getUpdatedAt())
-        );
+                java.sql.Timestamp.from(payment.getUpdatedAt()));
+         }
+         catch (DuplicateKeyException ex) {
+             throw new PaymentException(
+                     "Payment with same idempotency key already exists",
+                     HttpStatus.CONFLICT,
+                     "DUPLICATE_PAYMENT"
+             );
+
+    }
     }
     public void updateStatus(Long id, PaymentStatus status) {
         String updateStatusSql =

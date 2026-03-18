@@ -1,12 +1,13 @@
 package com.ordermanagement.payment.service.controller;
 
-import com.ordermanagement.payment.service.entity.PaymentRequest;
-import com.ordermanagement.payment.service.entity.PaymentResponse;
+import com.ordermanagement.payment.service.dto.PaymentRequest;
+import com.ordermanagement.payment.service.dto.PaymentResponse;
 import com.ordermanagement.payment.service.service.PaymentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,7 +28,7 @@ public class PaymentController {
     })
     @PostMapping
     public ResponseEntity<PaymentResponse> capturePayment(
-            @RequestBody PaymentRequest request,@RequestHeader(value = "x-conversation-id", required = false)
+            @Valid @RequestBody PaymentRequest request, @RequestHeader(value = "x-conversation-id", required = false)
             String conversationId) {
 
         PaymentResponse response = service.capturePayment(request);
