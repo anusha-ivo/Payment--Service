@@ -25,7 +25,7 @@ public class PaymentRepository {
         payment.setOrderId(rs.getLong("order_id"));
         payment.setAmount(rs.getBigDecimal("amount"));
         payment.setCurrency(rs.getString("currency"));
-        payment.setMethod(rs.getString("method"));
+        payment.setMethod(rs.getString("method"));//convert one row ->obj
 
 
         payment.setStatus(
@@ -60,7 +60,7 @@ public class PaymentRepository {
                 sqlQueryProvider.getQuery("payment.findByIdempotencyKey");
 
         List<Payment> list =
-                jdbcTemplate.query(findByIdempotencyKeySql, this::mapPaymentRow, key);
+                jdbcTemplate.query(findByIdempotencyKeySql, this::mapPaymentRow, key);//collects list res
 
         if (list.isEmpty()) {
             return null;
