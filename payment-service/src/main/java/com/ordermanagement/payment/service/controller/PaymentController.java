@@ -37,7 +37,7 @@ public class PaymentController {
                 .status(HttpStatus.CREATED)
                 .body(response);
     }
-    @Operation(summary = "Capture Payment", description = "Creates a new payment for an order")
+    @Operation(summary = "Capture Payment", description = "Fetch payment details by payment id")
     @ApiResponses(value = {
             @ApiResponse(responseCode = "201", description = "Payment captured successfully"),
             @ApiResponse(responseCode = "400", description = "Invalid request"),

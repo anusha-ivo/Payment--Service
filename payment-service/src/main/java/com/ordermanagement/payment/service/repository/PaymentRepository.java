@@ -1,8 +1,8 @@
 package com.ordermanagement.payment.service.repository;
 
 import com.ordermanagement.payment.service.config.SqlQueryProvider;
-import com.ordermanagement.payment.service.dto.Payment;
 import com.ordermanagement.payment.service.dto.PaymentStatus;
+import com.ordermanagement.payment.service.entity.PaymentEntity;
 import com.ordermanagement.payment.service.exceptions.PaymentException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DuplicateKeyException;
@@ -12,7 +12,9 @@ import org.springframework.stereotype.Repository;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Timestamp;
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 @RequiredArgsConstructor
@@ -20,94 +22,82 @@ public class PaymentRepository {
     private final JdbcTemplate jdbcTemplate;
     private final SqlQueryProvider sqlQueryProvider;
 
-    private Payment mapPaymentRow(ResultSet rs, int rowNum) throws SQLException {
+    private PaymentEntity mapPaymentRow(ResultSet rs, int rowNum) throws SQLException {
 
-        Payment payment = new Payment();
+        PaymentEntity entity = new PaymentEntity();
 
-        payment.setPaymentId(rs.getLong("payment_id"));
-        payment.setOrderId(rs.getLong("order_id"));
-        payment.setAmount(rs.getBigDecimal("amount"));
-        payment.setCurrency(rs.getString("currency"));
-        payment.setMethod(rs.getString("method"));//convert one row ->obj
+        entity.setPaymentId(rs.getLong("payment_id"));
+        entity.setOrderId(rs.getLong("order_id"));
+        entity.setAmount(rs.getBigDecimal("amount"));
+        entity.setCurrency(rs.getString("currency"));
+        entity.setMethod(rs.getString("method"));
+        entity.setStatus(rs.getString("status"));
+        entity.setIdempotencyKey(rs.getString("idempotency_key"));
+        entity.setCreatedAt(rs.getTimestamp("created_at").toInstant());
+        entity.setUpdatedAt(rs.getTimestamp("updated_at").toInstant());
 
-
-        payment.setStatus(
-                PaymentStatus.valueOf(rs.getString("status"))
-        );
-
-        payment.setIdempotencyKey(rs.getString("idempotency_key"));
-
-
-        payment.setCreatedAt(
-                rs.getTimestamp("created_at").toInstant()
-        );
-
-        payment.setUpdatedAt(
-                rs.getTimestamp("updated_at").toInstant()
-        );
-
-        return payment;
+        return entity;
     }
-    public Payment findById(Long id) {
+    public Optional<PaymentEntity> findById(Long id) {
         String findByIdSql = sqlQueryProvider.getQuery("payment.findById");
-        List<Payment> list =
+        List<PaymentEntity> list =
                 jdbcTemplate.query(findByIdSql, this::mapPaymentRow, id);
 
-        if (list.isEmpty()) {
-            return null;
-        }
-        return list.get(0);//returns firts elemet bez id is unique
+        //returns firts elemet bez id is unique
+        return list.stream().findFirst();
     }
-    public Payment findByIdempotencyKey(String key) {
+    public Optional<PaymentEntity> findByIdempotencyKey(String key) {
         String findByIdempotencyKeySql =
                 sqlQueryProvider.getQuery("payment.findByIdempotencyKey");
 
-        List<Payment> list =
+        List<PaymentEntity> list =
                 jdbcTemplate.query(findByIdempotencyKeySql, this::mapPaymentRow, key);//collects list res
 
-        if (list.isEmpty()) {
-            return null;
-        }
-
-        return list.get(0);
+        return list.stream().findFirst();
     }
-    public Long save(Payment payment) {
+    public Long save(PaymentEntity payment) {
+
         String insertSql = sqlQueryProvider.getQuery("payment.insert");
-         try{
-             return jdbcTemplate.queryForObject(
-                insertSql,
-                Long.class,
-                payment.getOrderId(),
-                payment.getAmount(),
-                payment.getCurrency(),
-                payment.getMethod(),
-                payment.getStatus().name(),
-                payment.getIdempotencyKey(),
-                java.sql.Timestamp.from(payment.getCreatedAt()),
-                java.sql.Timestamp.from(payment.getUpdatedAt()));
-         }
-         catch (DuplicateKeyException ex) {
-             throw new PaymentException(
-                     "Payment with same idempotency key already exists",
-                     HttpStatus.CONFLICT,
-                     "DUPLICATE_PAYMENT"
-             );
 
+        try {
+            jdbcTemplate.queryForObject(
+                    insertSql,
+                    Long.class,
+                    payment.getOrderId(),
+                    payment.getAmount(),
+                    payment.getCurrency(),
+                    payment.getMethod(),
+                    payment.getStatus(),
+                    payment.getIdempotencyKey(),
+                    Timestamp.from(payment.getCreatedAt()),
+                    Timestamp.from(payment.getUpdatedAt())
+            );
+
+            return findByIdempotencyKey(payment.getIdempotencyKey())
+                    .map(PaymentEntity::getPaymentId)
+                    .orElseThrow(() -> new RuntimeException("Insert failed"));
+
+        } catch (DuplicateKeyException ex) {
+            throw new PaymentException(
+                    "Payment with same idempotency key already exists",
+                    HttpStatus.CONFLICT,
+                    "DUPLICATE_PAYMENT"
+            );
+        }
     }
-    }
-    public void updateStatus(Long id, PaymentStatus status) {
+    public int updateStatus(Long id, PaymentStatus status) {
         String updateStatusSql =
                 sqlQueryProvider.getQuery("payment.updateStatus");
-        jdbcTemplate.update(updateStatusSql, status.name(), id);
+         return jdbcTemplate.update(updateStatusSql, status.name(), id);
     }
 
-    public Payment findByOrderId(Long orderId) {
+    public Optional<PaymentEntity> findByOrderId(Long orderId) {
         String findByOrderIdSql =
                 sqlQueryProvider.getQuery("payment.findByOrderId");
-        List<Payment> list =
+        List<PaymentEntity> list =
                 jdbcTemplate.query(findByOrderIdSql, this::mapPaymentRow, orderId);
+        return list.stream().findFirst();
 
-        return list.isEmpty() ? null : list.get(0);
     }
 }
 
